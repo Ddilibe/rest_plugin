@@ -542,18 +542,12 @@ class UserController
 
             $values = [];
             foreach ((array) $group->fields as $field) {
-                if (!isset($field->name, $field->id)) {
-                    continue;
-                }
+                $row_index = function_exists('bp_xprofile_get_meta')
+                    ? (int) bp_xprofile_get_meta($field->id, 'field', '_clone_index', true)
+                    : 0;
+                $value = maybe_unserialize($field->data->value);
 
-                $value = xprofile_get_field_data($field->id, $user_id);
-                if (is_array($value)) {
-                    $value = array_map('maybe_unserialize', $value);
-                } else {
-                    $value = maybe_unserialize($value);
-                }
-
-                $values[$field->name] = $value;
+                $values[$row_index][$field->name] = $value;
             }
 
             return $values;
