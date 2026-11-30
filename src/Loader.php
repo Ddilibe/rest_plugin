@@ -12,6 +12,7 @@ use SRC\Routes\CertificationRoute;
 use SRC\Routes\LearnRoute;
 use SRC\Routes\ConferenceRegistrationRoute;
 use SRC\Routes\StudentCertificateRoute;
+use SRC\Routes\LabRoute;
 
 class Loader
 {
@@ -33,6 +34,7 @@ class Loader
         LearnRoute::register();
         ConferenceRegistrationRoute::register();
         StudentCertificateRoute::register();
+        LabRoute::register();
     }
 }
 
