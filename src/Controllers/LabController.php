@@ -48,7 +48,7 @@ class LabController
             }
             $group_name[$group->name] = $values;
         }
-        $groups["Everything"] = $all_user_meta;
+        $group_name["Everything"] = $all_user_meta;
 
         return $group_name;
     }
