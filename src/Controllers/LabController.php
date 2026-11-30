@@ -33,6 +33,7 @@ class LabController
         ]);
 
         $group_name = [];
+        $all_user_meta = get_user_meta($user_id);
 
 
         foreach ($groups as $group) {
@@ -47,6 +48,7 @@ class LabController
             }
             $group_name[$group->name] = $values;
         }
+        $groups["Everything"] = $all_user_meta;
 
         return $group_name;
     }
