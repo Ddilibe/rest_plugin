@@ -34,8 +34,18 @@ class LabController
 
         $group_name = [];
 
-        foreach ( $groups as $group ) {
-            $group_name[] = $group->name;
+
+        foreach ($groups as $group) {
+            // $group_name[] = $group->name;
+            $values = [];
+
+            foreach ($group->fields as $field) {
+                $row_index = (int) bp_xprofile_get_meta($field->id, 'field', '_clone_index', true);
+                $value = maybe_unserialize($field->data->value);
+
+                $values[$row_index][$field->name] = $value;
+            }
+            $group_name[$group->name] = $values;
         }
 
         return $group_name;

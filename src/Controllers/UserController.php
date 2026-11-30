@@ -390,7 +390,7 @@ class UserController
                 "country" => self::getProfileValue($user_id, 917),
             ),
             "professional_qualification" => $professional_qualification,
-            "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
+            // "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
             "work_experience" => self::getWorkExperience($user_id),
             "education" => self::getEducation($user_id),
             "gender" => self::normalizeGender(self::getProfileValue($user_id, 557)),
