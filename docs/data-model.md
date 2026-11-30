@@ -139,6 +139,25 @@ so its schema is whatever the writer created. Columns the controller references 
 | `registering_for` | Equality filter; `'all'` disables it |
 | `payment_status` | Equality filter, default `paid` |
 
+## BuddyPress profile groups
+
+The predefined profile groups are:
+
+```php
+[
+    'User Details',
+    'Certificates Upload',
+    'Personal Information',
+    'Education',
+    'Work Experience',
+    'Professional Membership',
+    'Contact Address',
+]
+```
+
+Group names are matched case-insensitively when reading profile data, so the `education` group is
+also matched as `Education`.
+
 ## BuddyPress xprofile field IDs
 
 Magic numbers scattered through the controllers. They are site-specific and are **not** documented

@@ -391,6 +391,8 @@ class UserController
             ),
             "professional_qualification" => $professional_qualification,
             "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
+            "work_experience" => self::getWorkExperience($user_id),
+            "education" => self::getEducation($user_id),
             "gender" => self::normalizeGender(self::getProfileValue($user_id, 557)),
             "cison_number" => self::getProfileValue($user_id, 894),
         );
@@ -509,6 +511,55 @@ class UserController
         }
 
         return $fallback_field_id ? self::getProfileValue($user_id, $fallback_field_id) : '';
+    }
+
+    private static function getWorkExperience($user_id)
+    {
+        return self::getGroupFieldValues($user_id, 'Work Experience');
+    }
+
+    private static function getEducation($user_id)
+    {
+        return self::getGroupFieldValues($user_id, 'education');
+    }
+
+    private static function getGroupFieldValues($user_id, $group_name)
+    {
+        if (!function_exists('bp_xprofile_get_groups') || !function_exists('xprofile_get_field_data')) {
+            return [];
+        }
+
+        $groups = bp_xprofile_get_groups([
+            'user_id' => $user_id,
+            'fetch_fields' => true,
+            'populate_fields' => true,
+        ]);
+
+        foreach ((array) $groups as $group) {
+            if (!isset($group->name) || strtolower(trim($group->name)) !== strtolower(trim($group_name))) {
+                continue;
+            }
+
+            $values = [];
+            foreach ((array) $group->fields as $field) {
+                if (!isset($field->name, $field->id)) {
+                    continue;
+                }
+
+                $value = xprofile_get_field_data($field->id, $user_id);
+                if (is_array($value)) {
+                    $value = array_map('maybe_unserialize', $value);
+                } else {
+                    $value = maybe_unserialize($value);
+                }
+
+                $values[$field->name] = $value;
+            }
+
+            return $values;
+        }
+
+        return [];
     }
 
     private static function normalizeGender($value)
