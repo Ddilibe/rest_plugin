@@ -24,32 +24,68 @@ class LabController
             return new WP_Error('protected_user', 'Action denied: Cannot downgrade the primary administrator.', array('status' => 403));
         }
 
+        // Fetch all standard groups
         $groups = bp_xprofile_get_groups([
             'user_id' => $user_id,
             'fetch_fields' => true,
             'fetch_field_data' => true,
             'hide_empty_groups' => false,
             'hide_empty_fields' => true,
+            'repeater_show_main_fields_only' => false, // Ensures cloned repeater fields are returned
         ]);
 
         $group_name = [];
         $all_user_meta = get_user_meta($user_id);
 
-
         foreach ($groups as $group) {
-            // $group_name[] = $group->name;
+            if (empty($group->fields)) {
+                continue;
+            }
+
             $values = [];
 
             foreach ($group->fields as $field) {
-                $row_index = (int) bp_xprofile_get_meta($field->id, 'field', '_clone_index', true);
-                $value = maybe_unserialize($field->data->value);
+                // Original fields have no _clone_index (casts to 0); clones are 1, 2, 3...
+                $clone_index = bp_xprofile_get_meta($field->id, 'field', '_clone_index', true);
+                $row_index = ('' !== $clone_index) ? (int) $clone_index : 0;
+
+                $value = isset($field->data->value) ? maybe_unserialize($field->data->value) : '';
 
                 $values[$row_index][$field->name] = $value;
             }
-            $group_name[$group->name] = $values;
-        }
-        $group_name["Everything"] = $all_user_meta;
 
-        return $group_name;
+            // Re-index sequentially (0, 1, 2...) in case a middle repeater row was deleted
+            $group_name[$group->name] = array_values($values);
+        }
+
+        // Explicitly guarantee Education (6) & Work Experience (5) are captured if excluded by global loop
+        $repeater_group_ids = [5, 6];
+        foreach ($repeater_group_ids as $rep_id) {
+            $rep_groups = bp_xprofile_get_groups([
+                'user_id' => $user_id,
+                'profile_group_id' => $rep_id,
+                'fetch_fields' => true,
+                'fetch_field_data' => true,
+                'hide_empty_fields' => true,
+                'repeater_show_main_fields_only' => false,
+            ]);
+
+            if (!empty($rep_groups[0]) && !empty($rep_groups[0]->fields)) {
+                $rep_values = [];
+                foreach ($rep_groups[0]->fields as $field) {
+                    $clone_index = bp_xprofile_get_meta($field->id, 'field', '_clone_index', true);
+                    $row_index = ('' !== $clone_index) ? (int) $clone_index : 0;
+                    $value = isset($field->data->value) ? maybe_unserialize($field->data->value) : '';
+
+                    $rep_values[$row_index][$field->name] = $value;
+                }
+                $group_name[$rep_groups[0]->name] = array_values($rep_values);
+            }
+        }
+
+        $group_name['Everything'] = $all_user_meta;
+
+        return rest_ensure_response($group_name);
     }
+
 }
