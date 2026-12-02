@@ -360,6 +360,10 @@ class UserController
             return new WP_Error("invalid_id", "user ID is required", ['status' => 400]);
         }
 
+        if ($user_id === 1) {
+            return new WP_Error('protected_user', 'Action denied: Cannot access the primary administrator.', ['status' => 403]);
+        }
+
         $user = get_userdata($user_id);
         if (!$user) {
             return new WP_Error("not_found", "No user found with that ID", ['status' => 404]);
@@ -390,7 +394,7 @@ class UserController
                 "country" => self::getProfileValue($user_id, 917),
             ),
             "professional_qualification" => $professional_qualification,
-            // "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
+            "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
             "work_experience" => self::getWorkExperience($user_id),
             "education" => self::getEducation($user_id),
             "gender" => self::normalizeGender(self::getProfileValue($user_id, 557)),
@@ -399,6 +403,7 @@ class UserController
 
         return rest_ensure_response(['data' => $profile, 'status' => 'success'], 200);
     }
+
     public static function getUserIdsByBpType(WP_REST_REQUEST $request)
     {
         $raw_bp_type = $request->get_param('bp_type');
@@ -449,6 +454,9 @@ class UserController
         ], 200);
     }
 
+    /**
+     * Fetch a single XProfile field value directly by ID (bypasses adminsonly visibility filters).
+     */
     private static function getProfileValue($user_id, $field_id)
     {
         if (!function_exists('bp_get_profile_field_data')) {
