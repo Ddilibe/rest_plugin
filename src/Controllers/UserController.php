@@ -523,45 +523,132 @@ class UserController
 
     private static function getWorkExperience($user_id)
     {
-        return self::getGroupFieldValues($user_id, 'Work Experience');
+        return self::getGroupFieldValues($user_id, 5);
     }
 
     private static function getEducation($user_id)
     {
-        return self::getGroupFieldValues($user_id, 'education');
+        return self::getGroupFieldValues($user_id, 6);
     }
 
-    private static function getGroupFieldValues($user_id, $group_name)
+    private static function getGroupFieldValues($user_id, $group_id)
     {
-        if (!function_exists('bp_xprofile_get_groups') || !function_exists('xprofile_get_field_data')) {
+        if (!function_exists('bp_xprofile_get_groups')) {
             return [];
         }
 
+        $completion = self::decodeStoredMeta(get_user_meta($user_id, 'bp_profile_completion_widgets', true));
+        if (is_array($completion) && isset($completion['groups'][$group_id])) {
+            $group_completion = $completion['groups'][$group_id];
+            $total_fields = isset($group_completion['group_total_fields'])
+                ? (int) $group_completion['group_total_fields']
+                : 0;
+            $completed_fields = isset($group_completion['group_completed_fields'])
+                ? (int) $group_completion['group_completed_fields']
+                : 0;
+
+            if ($total_fields === 0 || $completed_fields === 0) {
+                return [];
+            }
+        }
+
+        $fields = [];
+
         $groups = bp_xprofile_get_groups([
-            'user_id' => $user_id,
-            'fetch_fields' => true,
-            'populate_fields' => true,
+            'user_id'                        => $user_id,
+            'profile_group_id'               => $group_id,
+            'fetch_fields'                   => true,
+            'fetch_field_data'               => true,
+            'hide_empty_fields'              => false,
+            'repeater_show_main_fields_only' => false,
         ]);
 
-        foreach ((array) $groups as $group) {
-            if (!isset($group->name) || strtolower(trim($group->name)) !== strtolower(trim($group_name))) {
+        if (!empty($groups[0]) && !empty($groups[0]->fields)) {
+            foreach ((array) $groups[0]->fields as $field) {
+                if (isset($field->id, $field->name)) {
+                    $fields[(int) $field->id] = $field;
+                }
+            }
+        }
+
+        $visibility_levels = self::decodeStoredMeta(get_user_meta($user_id, 'bp_xprofile_visibility_levels', true));
+        if (is_array($visibility_levels) && !empty($visibility_levels) && function_exists('xprofile_get_field')) {
+            foreach ($visibility_levels as $field_id => $visibility) {
+                $field_id = (int) $field_id;
+                if (isset($fields[$field_id])) {
+                    continue;
+                }
+
+                $field = xprofile_get_field($field_id, $user_id, false);
+                if ($field && !empty($field->name) && (int) $field->group_id === (int) $group_id) {
+                    $fields[$field_id] = $field;
+                }
+            }
+        }
+
+        if (empty($fields)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($fields as $field_id => $field) {
+            $value = function_exists('xprofile_get_field_data')
+                ? xprofile_get_field_data($field_id, $user_id)
+                : (isset($field->data->value) ? maybe_unserialize($field->data->value) : '');
+
+            if (self::isEmptyProfileValue($value)) {
                 continue;
             }
 
-            $values = [];
-            foreach ((array) $group->fields as $field) {
-                $row_index = function_exists('bp_xprofile_get_meta')
-                    ? (int) bp_xprofile_get_meta($field->id, 'field', '_clone_index', true)
-                    : 0;
-                $value = maybe_unserialize($field->data->value);
+            $clone_index = function_exists('bp_xprofile_get_meta')
+                ? bp_xprofile_get_meta($field_id, 'field', '_clone_index', true)
+                : '';
+            $row_index = ('' !== $clone_index && is_numeric($clone_index)) ? (int) $clone_index : 0;
 
-                $values[$row_index][$field->name] = $value;
-            }
-
-            return $values;
+            $rows[$row_index][] = [
+                'field_name'  => $field->name,
+                'field_value' => maybe_unserialize($value),
+            ];
         }
 
-        return [];
+        if (empty($rows)) {
+            return [];
+        }
+
+        ksort($rows);
+
+        return array_values($rows);
+    }
+
+    private static function decodeStoredMeta($value)
+    {
+        if (is_string($value) && $value !== '') {
+            $value = maybe_unserialize($value);
+        }
+
+        if (is_array($value) && count($value) === 1 && isset($value[0]) && is_string($value[0])) {
+            $decoded = maybe_unserialize($value[0]);
+            if (is_array($decoded)) {
+                $value = $decoded;
+            }
+        }
+
+        return $value;
+    }
+
+    private static function isEmptyProfileValue($value)
+    {
+        if (is_array($value)) {
+            foreach ($value as $item) {
+                if (!self::isEmptyProfileValue($item)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        return $value === null || $value === '' || (is_string($value) && trim($value) === '');
     }
 
     private static function normalizeGender($value)
