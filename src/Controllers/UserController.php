@@ -393,12 +393,12 @@ class UserController
                 "postcode" => self::getProfileValue($user_id, 25),
                 "country" => self::getProfileValue($user_id, 917),
             ),
-            "professional_qualification" => $professional_qualification,
-            "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
+            // "professional_qualification" => $professional_qualification,
+            // "academic_qualification" => self::getQualificationValue($user_id, 'academic', 859),
             "work_experience" => self::getWorkExperience($user_id),
             "education" => self::getEducation($user_id),
             "gender" => self::normalizeGender(self::getProfileValue($user_id, 557)),
-            "cison_number" => self::getProfileValue($user_id, 894),
+            "Member ID" => self::getProfileValue($user_id, 894),
         );
 
         return rest_ensure_response(['data' => $profile, 'status' => 'success'], 200);
@@ -606,8 +606,7 @@ class UserController
             $row_index = ('' !== $clone_index && is_numeric($clone_index)) ? (int) $clone_index : 0;
 
             $rows[$row_index][] = [
-                'field_name'  => $field->name,
-                'field_value' => maybe_unserialize($value),
+                $field->name => maybe_unserialize($value),
             ];
         }
 
