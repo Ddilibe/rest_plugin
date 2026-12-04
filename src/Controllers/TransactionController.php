@@ -3,9 +3,7 @@
 namespace SRC\Controllers;
 
 use WP_REST_Request;
-use WP_REST_Response;
 use WP_Error;
-use WP_REST_Server;
 use WC_Order;
 use WC_Order_Item;
 use WC_Customer;
@@ -63,7 +61,7 @@ class TransactionController
     /**
      * Validate YYYY-MM-DD date format.
      */
-    public function validate_date($value)
+    public static function validate_date($value)
     {
         if (empty($value)) {
             return true;
@@ -101,7 +99,7 @@ class TransactionController
                 $s = trim($s);
 
                 // Correctly handle both 'completed' and 'wc-completed'
-                if (str_starts_with($s, 'wc-')) {
+                if (strncmp($s, 'wc-', 3) === 0) {
                     $prefixed = $s;           // already has prefix
                 } else {
                     $prefixed = 'wc-' . $s;  // add prefix

@@ -99,7 +99,7 @@ class UserRoute
             'methods' => 'GET',
             'callback' => [TransactionController::class, 'get_transactions'],
             'permission_callback' => [Auth::class, 'jwt'],
-            'args' => [TransactionController::class, "get_endpoint_args"]
+            'args' => TransactionController::get_endpoint_args()
         ]);
         register_rest_route('cison/v1', '/without-profile-type', [
             'methods' => 'GET',
