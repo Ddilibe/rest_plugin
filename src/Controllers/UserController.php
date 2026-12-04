@@ -438,6 +438,80 @@ class UserController
         ], 200);
     }
 
+    public static function getUserIdsByBpTypeWithCompletePayment(WP_REST_REQUEST $request)
+    {
+        global $wpdb;
+
+        $base = self::getUserIdsByBpType($request);
+        if (is_wp_error($base)) {
+            return $base;
+        }
+
+        $payload = $base->get_data();
+        $bp_type = $payload['bp_type'] ?? '';
+        $user_ids = isset($payload['data']) && is_array($payload['data']) ? $payload['data'] : [];
+
+        $complete_user_ids = [];
+
+        if ($bp_type === 'registered-statistician') {
+            $cert_table = CISON_CERT_TABLE;
+            if (empty($cert_table)) {
+                $cert_table = $wpdb->prefix . 'cison_certificates';
+            }
+
+            foreach ($user_ids as $user_id) {
+                $user_id = (int) $user_id;
+
+                $has_certificate = $wpdb->get_var($wpdb->prepare(
+                    "SELECT 1 FROM {$cert_table} WHERE user_id = %d LIMIT 1",
+                    $user_id
+                ));
+
+                if ($has_certificate) {
+                    $complete_user_ids[] = $user_id;
+                }
+            }
+        } else {
+            foreach ($user_ids as $user_id) {
+                $user_id = (int) $user_id;
+
+                $member_id = function_exists('bp_get_profile_field_data')
+                    ? bp_get_profile_field_data(['field' => 894, 'user_id' => $user_id])
+                    : '';
+
+                if (empty($member_id)) {
+                    continue;
+                }
+
+                $is_transiting = function_exists('bp_get_profile_field_data')
+                    ? (bp_get_profile_field_data(['field' => 1595, 'user_id' => $user_id]) === 'Yes')
+                    : false;
+
+                $reg_year = $is_transiting
+                    ? 2023
+                    : max(2024, min((int) substr($member_id, 0, 4), CISON_CURRENT_YEAR));
+
+                $required_fees = cison_get_required_fees($is_transiting, $reg_year);
+                $paid_fees = cison_get_paid_fees($user_id);
+                $unpaid_fees = cison_get_unpaid_fees($required_fees, $paid_fees);
+
+                if (!empty($required_fees) && empty($unpaid_fees)) {
+                    $complete_user_ids[] = $user_id;
+                }
+            }
+        }
+
+        $complete_user_ids = array_values(array_unique($complete_user_ids));
+        sort($complete_user_ids);
+
+        return rest_ensure_response([
+            'data' => $complete_user_ids,
+            'bp_type' => $bp_type,
+            'status' => 'success',
+            'count' => count($complete_user_ids),
+        ], 200);
+    }
+
     public static function userHasPaidAllDues(WP_REST_REQUEST $request)
     {
         $raw_user_id = $request->get_param('user_id');
