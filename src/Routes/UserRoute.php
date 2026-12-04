@@ -67,6 +67,11 @@ class UserRoute
             'callback' => [UserController::class, 'getUserIdsByBpType'],
             'permission_callback' => [Auth::class, 'jwt'],
         ]);
+        register_rest_route('cison/v1', '/user/by-type-complete-payment', [
+            'methods' => 'GET',
+            'callback' => [UserController::class, 'getUserIdsByBpTypeWithCompletePayment'],
+            'permission_callback' => [Auth::class, 'jwt'],
+        ]);
         register_rest_route('cison/v1', '/user/paid-all-dues', [
             'methods' => 'GET',
             'callback' => [UserController::class, 'userHasPaidAllDues'],
