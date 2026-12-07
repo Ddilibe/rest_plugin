@@ -227,7 +227,7 @@ class LabController
         ? 2023
         : max(2024, min((int) substr($member_id, 0, 4), CISON_CURRENT_YEAR));
 
-    $required_fees = cison_get_required_fees($is_transiting, $reg_year);
+    $required_fees = cison_get_required_fees($is_transiting, $reg_year, true, false);
     $paid_fees = cison_get_paid_fees($user_id);
     $unpaid_fees = cison_get_unpaid_fees($required_fees, $paid_fees);
 
