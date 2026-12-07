@@ -209,7 +209,6 @@ class LabController
     ], 200);
 }
 
-
    private static function has_complete_payment($user_id)
 {
     $member_id = function_exists('bp_get_profile_field_data')
