@@ -209,6 +209,7 @@ class LabController
     ], 200);
 }
 
+
    private static function has_complete_payment($user_id)
 {
     $member_id = function_exists('bp_get_profile_field_data')
@@ -227,9 +228,9 @@ class LabController
         ? 2023
         : max(2024, min((int) substr($member_id, 0, 4), CISON_CURRENT_YEAR));
 
-    $required_fees = Money::cison_get_required_fees($is_transiting, $reg_year);
-    $paid_fees = Money::cison_get_paid_fees($user_id);
-    $unpaid_fees = Money::cison_get_unpaid_fees($required_fees, $paid_fees);
+    $required_fees = cison_get_required_fees($is_transiting, $reg_year);
+    $paid_fees = cison_get_paid_fees($user_id);
+    $unpaid_fees = cison_get_unpaid_fees($required_fees, $paid_fees);
 
     return !empty($required_fees) && empty($unpaid_fees);
 }
