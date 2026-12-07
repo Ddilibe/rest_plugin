@@ -17,5 +17,19 @@ class LabRoute
             'callback' => [LabController::class, 'get_group_name'],
             'permission_callback' => [Auth::class, 'jwt']
         ]);
+
+        register_rest_route($prefix, "/users", [
+            'methods' => "GET",
+            'callback' => [LabController::class, 'get_users_by_bp_type'],
+            'permission_callback' => [Auth::class, 'jwt'],
+            'args' => [
+                'bp_type' => [
+                    'required' => true,
+                    'validate_callback' => function ($param) {
+                        return is_string($param) && $param !== '';
+                    },
+                ],
+            ],
+        ]);
     }
 }
